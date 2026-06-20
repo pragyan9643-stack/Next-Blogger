@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexBlog - Modern Blogging Platform</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config for Custom Colors/Fonts -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#ef4444',
+                        secondary: '#eab308',
+                        darkBg: '#0f172a',
+                        darkCard: 'rgba(30, 41, 59, 0.7)',
+                        lightBg: '#f8fafc',
+                        lightCard: 'rgba(255, 255, 255, 0.7)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Glassmorphism Utilities */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        }
+        
+        .dark .glass {
+            --glass-bg: rgba(30, 41, 59, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+        
+        html:not(.dark) .glass {
+            --glass-bg: rgba(255, 255, 255, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Base Styles & Typography */
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .dark body {
+            background: linear-gradient(135deg, #2e1065 0%, #4c1d95 100%);
+            color: #e2e8f0;
+        }
+        
+        html:not(.dark) body {
+            background: linear-gradient(135deg, #f5f3ff 0%, #ddd6fe 100%);
+            color: #1e293b;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        
+        .toast-enter {
+            animation: slideInRight 0.3s ease-out forwards;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
+
+        /* Utilities */
+        .gradient-text {
+            background: linear-gradient(to right, #ef4444, #eab308);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid #ef4444;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
+
+    <!-- Navigation -->
+    <nav class="glass fixed w-full z-50 top-0 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0 cursor-pointer" onclick="navigate('home')">
+                    <span class="font-heading font-bold text-2xl gradient-text tracking-wider">NexBlog</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-6" id="nav-links">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Theme Toggle & Mobile Menu Btn -->
+                <div class="flex items-center gap-4">
+                    <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+                        <i class="fas fa-moon dark:hidden text-gray-800"></i>
+                        <i class="fas fa-sun hidden dark:block text-yellow-300"></i>
+                    </button>
+                    <button class="md:hidden p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area (SPA Root) -->
+    <main id="app-root" class="flex-grow pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+        <!-- Views will be injected here -->
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass mt-auto py-8">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="text-sm">
+                &copy; 2026 NexBlog. All rights reserved.
+            </div>
+            <div class="flex space-x-6">
+                <a href="#about" class="hover:text-primary transition">About</a>
+                <a href="#privacy" class="hover:text-primary transition">Privacy Policy</a>
+                <a href="#terms" class="hover:text-primary transition">Terms</a>
+            </div>
+            <div class="flex space-x-4">
+                <a href="#" class="text-xl hover:text-red-500 transition"><i class="fab fa-twitter"></i></a>
+                <a href="#" class="text-xl hover:text-red-600 transition"><i class="fab fa-instagram"></i></a>
+                <a href="#" class="text-xl hover:text-red-600 transition"><i class="fab fa-linkedin"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <!-- Application Logic -->
+    <script>
+        /*******************************************************
+         * 1. CORE STATE & LOCAL STORAGE DATABASE
+         *******************************************************/
+        const DB_KEY = 'nexblog_db';
+        let currentUser = null;
+
+        // Default Database Structure
+        const defaultDB = {
+            users: [], // { id, username, email, password, bio, avatar, followers:[], following:[], role }
+            posts: [], // { id, authorId, title, content, excerpt, category, tags, images, createdAt, likes:[], views }
+            comments: [] // { id, postId, authorId, text, createdAt }
+        };
+
+        // Initialize DB
+        function initDB() {
+            if (!localStorage.getItem(DB_KEY)) {
+                localStorage.setItem(DB_KEY, JSON.stringify(defaultDB));
+                seedMockData();
+            }
+            
+            // Check session
+            const session = localStorage.getItem('nexblog_session');
+            if (session) {
+                currentUser = JSON.parse(session);
+            }
+            updateNavigation();
+        }
+
+        // Get DB
+        function getDB() {
+            return JSON.parse(localStorage.getItem(DB_KEY));
+        }
+
+        // Save DB
+        function saveDB(data) {
+            localStorage.setItem(DB_KEY, JSON.stringify(data));
+        }
+
+        // Seed Mock Data for testing
+        function seedMockData() {
+            const db = getDB();
+            
+            // Mock Users
+            const adminUser = {
+                id: 'u_admin', username: 'admin', email: 'admin@nexblog.com', password: 'password123',
+                bio: 'System Administrator and Lead Writer.', avatar: 'https://i.pravatar.cc/150?u=admin',
+                followers: [], following: [], role: 'admin'
+            };
+            const normalUser = {
+                id: 'u_1', username: 'johndoe', email: 'john@example.com', password: 'password123',
+                bio: 'Tech enthusiast and web developer.', avatar: 'https://i.pravatar.cc/150?u=john',
+                followers: [], following: [], role: 'user'
+            };
+            db.users.push(adminUser, normalUser);
+
+            // Mock Posts
+            db.posts.push({
+                id: 'p_1', authorId: 'u_admin', title: 'The Future of Web Development in 2026',
+                content: '<p>Web development has evolved drastically. With the rise of AI assistants and advanced edge computing, the way we build applications is fundamentally different. Frameworks are becoming more abstract, and performance is pushed to the edge.</p><p>Glassmorphism and Neumorphism are still trending, mixed with immersive 3D experiences directly in the browser.</p>',
+                excerpt: 'Exploring the massive shifts in web technologies and design trends as we navigate through 2026.',
+                category: 'Technology', tags: ['Web', 'AI', 'Future'], images: ['https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80'],
+                createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), likes: ['u_1'], views: 152
+            });
+
+            db.posts.push({
+                id: 'p_2', authorId: 'u_1', title: 'Mastering CSS Grid and Flexbox',
+                content: '<p>Even in 2026, understanding the core fundamentals of CSS layouts is crucial. While Tailwind and other utility frameworks abstract much of it away, knowing how Grid and Flexbox work under the hood makes you a significantly better developer.</p>',
+                excerpt: 'A deep dive into modern CSS layouts and why fundamentals still matter.',
+                category: 'Programming', tags: ['CSS', 'Design'], images: ['https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?auto=format&fit=crop&w=800&q=80'],
+                createdAt: new Date().toISOString(), likes: [], views: 45
+            });
+
+            saveDB(db);
+        }
+
+        /*******************************************************
+         * 2. UTILITY FUNCTIONS
+         *******************************************************/
+        
+        // Toast Notifications
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-green-500/90 border-green-400',
+                error: 'bg-red-500/90 border-red-400',
+                info: 'bg-yellow-500/90 border-yellow-400'
+            };
+            const icons = {
+                success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle'
+            };
+
+            toast.className = `toast-enter glass flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-white border ${colors[type]}`;
+            toast.innerHTML = `<i class="fas ${icons[type]} text-xl"></i><span class="font-medium">${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Generate ID
+        const generateId = (prefix) => `${prefix}_${Math.random().toString(36).substr(2, 9)}`;
+
+        // Format Date
+        const formatDate = (dateString) => {
+            const options = { year: 'numeric', month: 'short', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString(undefined, options);
+        };
+
+        // Calculate Reading Time
+        const getReadingTime = (text) => {
+            const wordsPerMinute = 200;
+            const words = text.replace(/(<([^>]+)>)/gi, "").trim().split(/\s+/).length;
+            return Math.ceil(words / wordsPerMinute);
+        };
+
+        /*******************************************************
+         * 3. AUTHENTICATION CONTROLLER
+         *******************************************************/
+        
+        function login(email, password, remember) {
+            const db = getDB();
+            const user = db.users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                const sessionUser = { id: user.id, username: user.username, role: user.role, avatar: user.avatar };
+                currentUser = sessionUser;
+                
+                if (remember) {
+                    localStorage.setItem('nexblog_session', JSON.stringify(sessionUser));
+                } else {
+                    sessionStorage.setItem('nexblog_session', JSON.stringify(sessionUser));
+                }
+                
+                updateNavigation();
+                showToast('Login successful!');
+                navigate('home');
+                return true;
+            }
+            showToast('Invalid credentials', 'error');
+            return false;
+        }
+
+        function register(username, email, password) {
+            const db = getDB();
+            if (db.users.some(u => u.email === email)) {
+                showToast('Email already exists', 'error');
+                return false;
+            }
+            if (db.users.some(u => u.username === username)) {
+                showToast('Username already taken', 'error');
+                return false;
+            }
+
+            const newUser = {
+                id: generateId('u'),
+                username, email, password,
+                bio: '', avatar: `https://ui-avatars.com/api/?name=${username}&background=random`,
+                followers: [], following: [], role: 'user'
+            };
+
+            db.users.push(newUser);
+            saveDB(db);
+            showToast('Registration successful! Please login.');
+            navigate('login');
+            return true;
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('nexblog_session');
+            sessionStorage.removeItem('nexblog_session');
+            updateNavigation();
+            showToast('Logged out successfully', 'info');
+            navigate('home');
+        }
+
+        /*******************************************************
+         * 4. UI RENDERERS (VIEWS)
+         *******************************************************/
+        
+        const appRoot = document.getElementById('app-root');
+
+        // Update Navbar based on Auth state
+        function updateNavigation() {
+            const navLinks = document.getElementById('nav-links');
+            if (currentUser) {
+                navLinks.innerHTML = `
+                    <a href="#home" class="hover:text-primary transition font-medium">Home</a>
+                    <a href="#create" class="hover:text-primary transition font-medium">Write</a>
+                    <a href="#profile/${currentUser.id}" class="hover:text-primary transition font-medium">Profile</a>
+                    ${currentUser.role === 'admin' ? `<a href="#admin" class="hover:text-primary transition font-medium text-yellow-500">Admin</a>` : ''}
+                    <button onclick="logout()" class="px-4 py-2 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition font-medium">Logout</button>
+                `;
+            } else {
+                navLinks.innerHTML = `
+                    <a href="#home" class="hover:text-primary transition font-medium">Home</a>
+                    <a href="#login" class="hover:text-primary transition font-medium">Login</a>
+                    <a href="#register" class="px-4 py-2 rounded-lg bg-primary text-white hover:bg-red-600 transition shadow-lg shadow-red-500/30">Sign Up</a>
+                `;
+            }
+        }
+
+        const Views = {
+            
+            // --- HOME VIEW ---
+            home: () => {
+                appRoot.innerHTML = `
+                    <div class="animate-fade-in space-y-12">
+                        <!-- Hero Section -->
+                        <div class="glass rounded-3xl p-16 text-center relative overflow-hidden shadow-2xl">
+                            <!-- Decorative Background Shapes -->
+                            <div class="absolute -top-24 -left-24 w-96 h-96 bg-purple-600 rounded-full blur-3xl opacity-20 animate-pulse"></div>
+                            <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-indigo-600 rounded-full blur-3xl opacity-20 animate-pulse" style="animation-delay: 1s"></div>
+                            
+                            <div class="relative z-10 max-w-4xl mx-auto space-y-8">
+                                <h1 class="text-5xl md:text-7xl font-heading font-extrabold leading-tight">
+                                    Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-400">NexBlog</span>
+                                </h1>
+                                <p class="text-xl md:text-2xl text-blue-900 dark:text-blue-300 leading-relaxed">
+                                    Your digital sanctuary for creativity, insight, and connection. Start your storytelling journey today in a beautifully crafted space.
+                                </p>
+                                <div class="flex flex-col sm:flex-row justify-center gap-4 pt-6">
+                                    <button onclick="navigate('${currentUser ? 'create' : 'register'}')" class="px-10 py-4 rounded-full bg-indigo-600 text-white font-semibold hover:bg-indigo-500 transition-all shadow-lg hover:shadow-indigo-500/50 transform hover:-translate-y-1">
+                                        Begin Your Journey
+                                    </button>
+                                    <button onclick="navigate('home')" class="px-10 py-4 rounded-full glass font-semibold hover:bg-white/10 transition-all">
+                                        Explore More
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Secondary Decorative Elements -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            <div class="glass p-8 rounded-3xl text-center transform hover:scale-105 transition duration-500">
+                                <div class="w-16 h-16 mx-auto bg-purple-500/20 rounded-2xl flex items-center justify-center mb-6">
+                                    <i class="fas fa-pen-nib text-2xl text-purple-400"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-3">Limitless Creation</h3>
+                                <p class="text-gray-400">Tools designed to help you bring your vision to life effortlessly.</p>
+                            </div>
+                            <div class="glass p-8 rounded-3xl text-center transform hover:scale-105 transition duration-500">
+                                <div class="w-16 h-16 mx-auto bg-indigo-500/20 rounded-2xl flex items-center justify-center mb-6">
+                                    <i class="fas fa-users text-2xl text-indigo-400"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-3">Vibrant Community</h3>
+                                <p class="text-gray-400">Join a network of passionate writers and thinkers worldwide.</p>
+                            </div>
+                            <div class="glass p-8 rounded-3xl text-center transform hover:scale-105 transition duration-500">
+                                <div class="w-16 h-16 mx-auto bg-pink-500/20 rounded-2xl flex items-center justify-center mb-6">
+                                    <i class="fas fa-bolt text-2xl text-pink-400"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-3">Fast & Fluid</h3>
+                                <p class="text-gray-400">Experience a modern platform optimized for speed and beauty.</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // --- LOGIN VIEW ---
+            login: () => {
+                appRoot.innerHTML = `
+                    <div class="animate-fade-in max-w-md mx-auto mt-10">
+                        <div class="glass rounded-2xl p-8 shadow-2xl relative overflow-hidden">
+                            <div class="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
+                            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-secondary/20 rounded-full blur-2xl"></div>
+                            
+                            <div class="relative z-10">
+                                <h2 class="text-3xl font-heading font-bold mb-2 text-center">Welcome Back</h2>
+                                <p class="text-center text-gray-500 dark:text-gray-400 mb-8">Login to continue writing.</p>
+                                
+                                <form id="login-form" class="space-y-5">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Email Address</label>
+                                        <input type="email" id="login-email" required class="w-full glass rounded-lg py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Password</label>
+                                        <div class="relative">
+                                            <input type="password" id="login-password" required class="w-full glass rounded-lg py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent pr-10">
+                                            <i class="fas fa-eye absolute right-3 top-3 text-gray-400 cursor-pointer" onclick="togglePassword('login-password')"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" id="login-remember" class="rounded text-primary focus:ring-primary">
+                                            <span class="text-sm">Remember me</span>
+                                        </label>
+                                        <a href="#" class="text-sm text-primary hover:underline">Forgot password?</a>
+                                    </div>
+                                    <button type="submit" class="w-full py-3 rounded-lg bg-gradient-to-r from-primary to-secondary text-white font-semibold hover:opacity-90 transition shadow-lg shadow-primary/30">Sign In</button>
+                                </form>
+                                <p class="text-center mt-6 text-sm">Don't have an account? <a href="#register" class="text-primary font-semibold hover:underline">Sign up</a></p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // --- REGISTER VIEW ---
+            register: () => {
+                appRoot.innerHTML = `
+                    <div class="animate-fade-in max-w-md mx-auto mt-10">
+                        <div class="glass rounded-2xl p-8 shadow-2xl relative overflow-hidden">
+                            <div class="relative z-10">
+                                <h2 class="text-3xl font-heading font-bold mb-2 text-center">Create Account</h2>
+                                <p class="text-center text-gray-500 dark:text-gray-400 mb-8">Join the community today.</p>
+                                
+                                <form id="register-form" class="space-y-5">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Username</label>
+                                        <input type="text" id="reg-username" required minlength="3" class="w-full glass rounded-lg py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Email Address</label>
+                                        <input type="email" id="reg-email" required class="w-full glass rounded-lg py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Password</label>
+                                        <input type="password" id="reg-password" required minlength="6" class="w-full glass rounded-lg py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent">
+                                    </div>
+                                    <button type="submit" class="w-full py-3 rounded-lg bg-gradient-to-r from-primary to-secondary text-white font-semibold hover:opacity-90 transition shadow-lg shadow-primary/30">Sign Up</button>
+                                </form>
+                                <p class="text-center mt-6 text-sm">Already have an account? <a href="#login" class="text-primary font-semibold hover:underline">Login</a></p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // --- CREATE POST VIEW ---
+            create: () => {
+                if (!currentUser) return navigate('login');
+                appRoot.innerHTML = `
+                    <div class="animate-fade-in max-w-4xl mx-auto">
+                        <div class="glass rounded-2xl p-6 md:p-8">
+                            <h2 class="text-3xl font-heading font-bold mb-6">Create New Post</h2>
+                            <form id="create-post-form" class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Post Title</label>
+                                    <input type="text" id="post-title" required placeholder="Enter an engaging title..." class="w-full glass rounded-lg py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent text-xl font-medium">
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Category</label>
+                                        <select id="post-category" required class="w-full glass rounded-lg py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent dark:bg-gray-800">
+                                            <option value="Technology">Technology</option>
+                                            <option value="Design">Design</option>
+                                            <option value="Programming">Programming</option>
+                                            <option value="Lifestyle">Lifestyle</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Cover Image URL</label>
+                                        <input type="url" id="post-image" placeholder="https://..." class="w-full glass rounded-lg py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Content (HTML supported)</label>
+                                    <textarea id="post-content" required rows="10" placeholder="Write your story here..." class="w-full glass rounded-lg py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent font-mono text-sm"></textarea>
+                                </div>
+                                <div class="flex justify-end gap-4">
+                                    <button type="button" onclick="navigate('home')" class="px-6 py-3 rounded-lg glass font-medium hover:bg-gray-200 dark:hover:bg-gray-700 transition">Cancel</button>
+                                    <button type="submit" class="px-8 py-3 rounded-lg bg-primary text-white font-semibold hover:bg-red-600 transition shadow-lg shadow-red-500/30">Publish Post</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // --- SINGLE POST VIEW ---
+            post: (postId) => {
+                const db = getDB();
+                const post = db.posts.find(p => p.id === postId);
+                
+                if (!post) {
+                    appRoot.innerHTML = `<div class="text-center py-20"><h2 class="text-2xl font-bold">Post not found</h2><button onclick="navigate('home')" class="mt-4 text-primary">Go Home</button></div>`;
+                    return;
+                }
+
+                // Increment view
+                post.views = (post.views || 0) + 1;
+                saveDB(db);
+
+                const author = db.users.find(u => u.id === post.authorId);
+                const isLiked = currentUser && post.likes.includes(currentUser.id);
+                const comments = db.comments.filter(c => c.postId === postId).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+                let commentsHTML = comments.map(c => {
+                    const cAuthor = db.users.find(u => u.id === c.authorId);
+                    return `
+                        <div class="glass p-4 rounded-xl mb-4">
+                            <div class="flex items-center gap-3 mb-2">
+                                <img src="${cAuthor?.avatar}" class="w-8 h-8 rounded-full">
+                                <div>
+                                    <h4 class="font-medium text-sm">${cAuthor?.username}</h4>
+                                    <span class="text-xs text-gray-500">${formatDate(c.createdAt)}</span>
+                                </div>
+                            </div>
+                            <p class="text-sm">${c.text}</p>
+                        </div>
+                    `;
+                }).join('');
+
+                if(comments.length === 0) commentsHTML = `<p class="text-gray-500 text-sm">No comments yet. Be the first!</p>`;
+
+                appRoot.innerHTML = `
+                    <article class="animate-fade-in max-w-4xl mx-auto space-y-8">
+                        <!-- Post Header -->
+                        <div class="text-center space-y-4">
+                            <span class="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-semibold">${post.category}</span>
+                            <h1 class="text-4xl md:text-5xl font-heading font-bold leading-tight">${post.title}</h1>
+                            <div class="flex items-center justify-center gap-4 text-gray-500 dark:text-gray-400 text-sm">
+                                <span class="flex items-center gap-2 cursor-pointer hover:text-primary transition" onclick="navigate('profile/${author.id}')">
+                                    <img src="${author?.avatar}" class="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600">
+                                    ${author?.username}
+                                </span>
+                                <span>•</span>
+                                <span>${formatDate(post.createdAt)}</span>
+                                <span>•</span>
+                                <span>${getReadingTime(post.content)} min read</span>
+                                <span>•</span>
+                                <span><i class="far fa-eye mr-1"></i>${post.views}</span>
+                            </div>
+                        </div>
+
+                        <!-- Cover Image -->
+                        ${post.images[0] ? `<img src="${post.images[0]}" class="w-full h-[400px] object-cover rounded-3xl shadow-xl">` : ''}
+
+                        <!-- Post Content -->
+                        <div class="glass rounded-3xl p-6 md:p-10 prose prose-lg dark:prose-invert max-w-none">
+                            ${post.content}
+                        </div>
+
+                        <!-- Engagement Bar -->
+                        <div class="flex items-center justify-between glass p-4 rounded-2xl">
+                            <div class="flex gap-4">
+                                <button onclick="toggleLike('${post.id}')" class="flex items-center gap-2 ${isLiked ? 'text-pink-500' : 'hover:text-pink-500'} transition">
+                                    <i class="${isLiked ? 'fas' : 'far'} fa-heart text-xl"></i>
+                                    <span class="font-medium">${post.likes.length}</span>
+                                </button>
+                                <button onclick="document.getElementById('comment-input').focus()" class="flex items-center gap-2 hover:text-primary transition">
+                                    <i class="far fa-comment text-xl"></i>
+                                    <span class="font-medium">${comments.length}</span>
+                                </button>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="p-2 glass rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition" onclick="showToast('Link copied!')"><i class="fas fa-link"></i></button>
+                                <button class="p-2 glass rounded-full hover:text-red-400 transition"><i class="fab fa-twitter"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Comments Section -->
+                        <div class="mt-12">
+                            <h3 class="text-2xl font-heading font-bold mb-6">Comments (${comments.length})</h3>
+                            
+                            ${currentUser ? `
+                                <form id="comment-form" data-postid="${post.id}" class="mb-8 flex gap-4">
+                                    <img src="${currentUser.avatar}" class="w-10 h-10 rounded-full mt-1">
+                                    <div class="flex-grow space-y-3">
+                                        <textarea id="comment-input" required rows="2" placeholder="Add a comment..." class="w-full glass rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary bg-transparent text-sm resize-none"></textarea>
+                                        <div class="flex justify-end">
+                                        <button type="submit" class="px-6 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-red-600 transition">Post Comment</button>
+                                    </div>
+                                </div>
+                            </form>
+                            ` : `<div class="glass p-4 rounded-xl text-center mb-8"><p>Please <a href="#login" class="text-primary font-medium">login</a> to leave a comment.</p></div>`}
+                            
+                            <div class="space-y-4">
+                                ${commentsHTML}
+                            </div>
+                        </div>
+                    </article>
+                `;
+            },
+
+            // --- PROFILE VIEW ---
+            profile: (userId) => {
+                const db = getDB();
+                const user = db.users.find(u => u.id === userId);
+                
+                if (!user) {
+                    appRoot.innerHTML = `<div class="text-center py-20">User not found</div>`;
+                    return;
+                }
+
+                const userPosts = db.posts.filter(p => p.authorId === userId).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+                const isOwnProfile = currentUser && currentUser.id === userId;
+
+                let postsHTML = userPosts.length === 0 ? `<p class="text-gray-500">No posts authored yet.</p>` : '';
+                userPosts.forEach(post => {
+                    postsHTML += `
+                        <div class="glass p-4 rounded-xl flex items-center justify-between group hover:bg-white/5 transition cursor-pointer" onclick="navigate('post/${post.id}')">
+                            <div class="flex-grow">
+                                <h4 class="font-semibold text-lg group-hover:text-primary transition">${post.title}</h4>
+                                <p class="text-sm text-gray-500">${formatDate(post.createdAt)} • ${post.views} views</p>
+                            </div>
+                            ${isOwnProfile ? `
+                                <div class="flex gap-2">
+                                    <button class="p-2 text-red-500 hover:bg-red-500/20 rounded-lg transition" onclick="event.stopPropagation(); deletePost('${post.id}')"><i class="fas fa-trash"></i></button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                appRoot.innerHTML = `
+                    <div class="animate-fade-in max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <!-- Profile Card -->
+                        <div class="md:col-span-1">
+                            <div class="glass rounded-3xl p-6 text-center space-y-4 sticky top-24">
+                                <div class="relative inline-block">
+                                    <img src="${user.avatar}" class="w-32 h-32 rounded-full border-4 border-primary/20 mx-auto object-cover">
+                                    ${isOwnProfile ? `<button class="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full text-xs shadow-lg"><i class="fas fa-camera"></i></button>` : ''}
+                                </div>
+                                <h2 class="text-2xl font-bold font-heading">${user.username}</h2>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">${user.email}</p>
+                                <p class="text-sm mt-4">${user.bio || 'No bio provided yet.'}</p>
+                                
+                                <div class="flex justify-center gap-6 py-4 border-y border-gray-200 dark:border-gray-700">
+                                    <div class="text-center">
+                                        <span class="block font-bold text-xl">${userPosts.length}</span>
+                                        <span class="text-xs text-gray-500 uppercase tracking-wider">Posts</span>
+                                    </div>
+                                    <div class="text-center">
+                                        <span class="block font-bold text-xl">${user.followers?.length || 0}</span>
+                                        <span class="text-xs text-gray-500 uppercase tracking-wider">Followers</span>
+                                    </div>
+                                </div>
+
+                                ${isOwnProfile ? `
+                                    <button class="w-full py-2 glass rounded-lg font-medium hover:bg-gray-200 dark:hover:bg-gray-700 transition">Edit Profile</button>
+                                ` : `
+                                    <button class="w-full py-2 bg-primary text-white rounded-lg font-medium hover:bg-indigo-600 transition">Follow</button>
+                                `}
+                            </div>
+                        </div>
+
+                        <!-- User Posts -->
+                        <div class="md:col-span-2">
+                            <h3 class="text-2xl font-heading font-bold mb-6 border-b border-gray-200 dark:border-gray-700 pb-2">Articles by ${user.username}</h3>
+                            <div class="space-y-4">
+                                ${postsHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+             // --- ADMIN VIEW ---
+             admin: () => {
+                if (!currentUser || currentUser.role !== 'admin') {
+                    showToast('Unauthorized access', 'error');
+                    return navigate('home');
+                }
+
+                const db = getDB();
+                
+                let usersHTML = db.users.map(u => `
+                    <tr class="border-b border-gray-200 dark:border-gray-700 hover:bg-white/5">
+                        <td class="p-3 flex items-center gap-2"><img src="${u.avatar}" class="w-6 h-6 rounded-full">${u.username}</td>
+                        <td class="p-3">${u.email}</td>
+                        <td class="p-3"><span class="px-2 py-1 text-xs rounded-full ${u.role === 'admin' ? 'bg-pink-500/20 text-pink-500' : 'bg-blue-500/20 text-blue-500'}">${u.role}</span></td>
+                        <td class="p-3 text-right">
+                            ${u.id !== currentUser.id ? `<button class="text-red-500 hover:underline text-sm" onclick="deleteUser('${u.id}')">Delete</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+
+                appRoot.innerHTML = `
+                    <div class="animate-fade-in max-w-6xl mx-auto space-y-8">
+                        <h2 class="text-3xl font-heading font-bold">Admin Dashboard</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="glass p-6 rounded-2xl text-center">
+                                <i class="fas fa-users text-3xl text-primary mb-2"></i>
+                                <h3 class="text-2xl font-bold">${db.users.length}</h3>
+                                <p class="text-sm text-gray-500">Total Users</p>
+                            </div>
+                            <div class="glass p-6 rounded-2xl text-center">
+                                <i class="fas fa-file-alt text-3xl text-green-500 mb-2"></i>
+                                <h3 class="text-2xl font-bold">${db.posts.length}</h3>
+                                <p class="text-sm text-gray-500">Total Posts</p>
+                            </div>
+                            <div class="glass p-6 rounded-2xl text-center">
+                                <i class="fas fa-comments text-3xl text-yellow-500 mb-2"></i>
+                                <h3 class="text-2xl font-bold">${db.comments.length}</h3>
+                                <p class="text-sm text-gray-500">Total Comments</p>
+                            </div>
+                        </div>
+
+                        <div class="glass rounded-2xl p-6 overflow-x-auto">
+                            <h3 class="text-xl font-bold mb-4">User Management</h3>
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-gray-300 dark:border-gray-600 text-sm uppercase text-gray-500">
+                                        <th class="p-3">User</th>
+                                        <th class="p-3">Email</th>
+                                        <th class="p-3">Role</th>
+                                        <th class="p-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${usersHTML}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+        };
+
+        /*******************************************************
+         * 5. EVENT DELEGATION & ACTION HANDLERS
+         *******************************************************/
+        
+        // Show/Hide Password
+        window.togglePassword = function(id) {
+            const input = document.getElementById(id);
+            const icon = input.nextElementSibling;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        };
+
+        // Like Post
+        window.toggleLike = function(postId) {
+            if (!currentUser) {
+                showToast('Please login to like posts', 'info');
+                return navigate('login');
+            }
+            
+            const db = getDB();
+            const post = db.posts.find(p => p.id === postId);
+            if (!post) return;
+
+            const index = post.likes.indexOf(currentUser.id);
+            if (index > -1) {
+                post.likes.splice(index, 1); // Unlike
+            } else {
+                post.likes.push(currentUser.id); // Like
+            }
+
+            saveDB(db);
+            Views.post(postId); // Re-render post
+        };
+
+        // Delete Post
+        window.deletePost = function(postId) {
+            if (!confirm('Are you sure you want to delete this post?')) return;
+            
+            const db = getDB();
+            db.posts = db.posts.filter(p => p.id !== postId);
+            db.comments = db.comments.filter(c => c.postId !== postId); // clean comments
+            saveDB(db);
+            
+            showToast('Post deleted');
+            Views.profile(currentUser.id); // Re-render profile
+        };
+
+        // Global Event Listener for Forms
+        document.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            // Login
+            if (e.target.id === 'login-form') {
+                const email = document.getElementById('login-email').value;
+                const pass = document.getElementById('login-password').value;
+                const rem = document.getElementById('login-remember').checked;
+                login(email, pass, rem);
+            }
+            
+            // Register
+            if (e.target.id === 'register-form') {
+                const user = document.getElementById('reg-username').value;
+                const email = document.getElementById('reg-email').value;
+                const pass = document.getElementById('reg-password').value;
+                register(user, email, pass);
+            }
+
+            // Create Post
+            if (e.target.id === 'create-post-form') {
+                const title = document.getElementById('post-title').value;
+                const category = document.getElementById('post-category').value;
+                const image = document.getElementById('post-image').value;
+                const content = document.getElementById('post-content').value;
+                
+                // Extract brief excerpt
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = content;
+                const text = tempDiv.textContent || tempDiv.innerText || "";
+                const excerpt = text.substring(0, 150) + '...';
+
+                const db = getDB();
+                const newPost = {
+                    id: generateId('p'),
+                    authorId: currentUser.id,
+                    title, content, excerpt, category,
+                    tags: [],
+                    images: image ? [image] : [],
+                    createdAt: new Date().toISOString(),
+                    likes: [], views: 0
+                };
+                
+                db.posts.push(newPost);
+                saveDB(db);
+                showToast('Post published successfully!');
+                navigate(`post/${newPost.id}`);
+            }
+
+            // Comment
+            if (e.target.id === 'comment-form') {
+                const postId = e.target.dataset.postid;
+                const text = document.getElementById('comment-input').value;
+                
+                const db = getDB();
+                db.comments.push({
+                    id: generateId('c'),
+                    postId,
+                    authorId: currentUser.id,
+                    text,
+                    createdAt: new Date().toISOString()
+                });
+                
+                saveDB(db);
+                showToast('Comment added');
+                Views.post(postId); // Re-render post
+            }
+        });
+
+        /*******************************************************
+         * 6. ROUTER & THEME LOGIC
+         *******************************************************/
+        
+        function router() {
+            const hash = window.location.hash.slice(1) || 'home';
+            const parts = hash.split('/');
+            const route = parts[0];
+            const param = parts[1];
+
+            // Clean up root
+            appRoot.innerHTML = '<div class="flex justify-center py-20"><div class="loader"></div></div>';
+
+            setTimeout(() => {
+                if (Views[route]) {
+                    Views[route](param);
+                } else {
+                    Views.home(); // Fallback
+                }
+                window.scrollTo(0,0);
+            }, 100); // Tiny delay for smooth transition feel
+        }
+
+        window.navigate = function(path) {
+            window.location.hash = path;
+        };
+
+        // Theme Toggle Logic
+        const themeBtn = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+
+        function toggleTheme() {
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('nexblog_theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('nexblog_theme', 'dark');
+            }
+        }
+
+        themeBtn.addEventListener('click', toggleTheme);
+
+        // Initialize Theme
+        if (localStorage.getItem('nexblog_theme') === 'light' || (!('nexblog_theme' in localStorage) && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+            html.classList.remove('dark');
+        }
+
+        /*******************************************************
+         * 7. APP INITIALIZATION
+         *******************************************************/
+        window.addEventListener('hashchange', router);
+        window.addEventListener('DOMContentLoaded', () => {
+            initDB();
+            router();
+        });
+
+    </script>
+</body>
+</html>
